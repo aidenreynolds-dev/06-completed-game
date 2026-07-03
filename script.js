@@ -1,217 +1,444 @@
-// Game configuration and state variables
-const GOAL_CANS = 20;        // Total items needed to collect
-const START_TIME = 30;       // Starting time in seconds
-let currentCans = 0;         // Current number of items collected
-let gameActive = false;      // Tracks if game is currently running
-let spawnInterval;          // Holds the interval for spawning items
-let timerInterval;          // Holds the interval for the countdown timer
-let timeLeft = START_TIME;  // Remaining time in seconds
+// -------------------------
+// Difficulty Settings
+// -------------------------
+
+const DIFFICULTY_SETTINGS = {
+  easy: {
+    time: 45,
+    goal: 15
+  },
+  normal: {
+    time: 30,
+    goal: 20
+  },
+  hard: {
+    time: 20,
+    goal: 25
+  }
+};
+
+let currentDifficulty = "normal";
+let goalCans = DIFFICULTY_SETTINGS[currentDifficulty].goal;
+let startTime = DIFFICULTY_SETTINGS[currentDifficulty].time;
+
+const milestoneMessages = [
+  { count: 5, message: "Great Start!" },
+  { count: 10, message: "Halfway There!" },
+  { count: 15, message: "Almost Done!" },
+  { count: 18, message: "Keep Going!" }
+];
+
+const collectSound = new Audio("sounds/collect.mp3");
+collectSound.volume = 0.4;
+
+// -------------------------
+// Game Variables
+// -------------------------
+
+let currentCans = 0;
+let gameActive = false;
+let spawnInterval;
+let timerInterval;
+let timeLeft = startTime;
+
+// -------------------------
+// Random Number
+// -------------------------
 
 function getRandomInt(max) {
   return Math.floor(Math.random() * max);
 }
 
-// Creates the 3x3 game grid where items will appear
-function createGrid() {
-  const grid = document.querySelector('.game-grid');
-  grid.innerHTML = ''; // Clear any existing grid cells
-  for (let i = 0; i < 9; i++) {
-    const cell = document.createElement('div');
-    cell.className = 'grid-cell'; // Each cell represents a grid square
-    grid.appendChild(cell);
+// -------------------------
+// Difficulty
+// -------------------------
+
+function applyDifficultySettings() {
+
+  const selector = document.getElementById("difficulty-selector");
+
+  currentDifficulty = selector.value;
+
+  goalCans = DIFFICULTY_SETTINGS[currentDifficulty].goal;
+  startTime = DIFFICULTY_SETTINGS[currentDifficulty].time;
+
+  if (!gameActive) {
+
+    timeLeft = startTime;
+
+    updateTimer();
+
+    document.querySelector(".game-instructions").textContent =
+      `Collect ${goalCans} water cans before time runs out!`;
+
   }
+
 }
 
+// -------------------------
+// Grid
+// -------------------------
+
+function createGrid() {
+
+  const grid = document.querySelector(".game-grid");
+
+  grid.innerHTML = "";
+
+  for (let i = 0; i < 9; i++) {
+
+    const cell = document.createElement("div");
+
+    cell.className = "grid-cell";
+
+    grid.appendChild(cell);
+
+  }
+
+}
+
+// -------------------------
+// Score
+// -------------------------
+
 function updateScore() {
-  document.getElementById('current-cans').textContent = currentCans;
+
+  document.getElementById("current-cans").textContent = currentCans;
+
+}
+
+function showMilestoneMessage() {
+
+  const achievement = document.getElementById("achievements");
+  const milestone = milestoneMessages.find(item => item.count === currentCans);
+
+  if (achievement && milestone) {
+    achievement.textContent = milestone.message;
+  }
+
 }
 
 function showScoreFeedback(amount) {
-  const scoreElement = document.getElementById('current-cans');
-  const feedbackElement = document.getElementById('score-feedback');
 
-  if (scoreElement) {
-    scoreElement.classList.remove('score-flash');
-    scoreElement.classList.remove('score-penalty');
-    void scoreElement.offsetWidth;
+  const score = document.getElementById("current-cans");
+  const feedback = document.getElementById("score-feedback");
 
-    if (amount > 0) {
-      scoreElement.classList.add('score-flash');
-      setTimeout(() => scoreElement.classList.remove('score-flash'), 300);
-    } else {
-      scoreElement.classList.add('score-penalty');
-      setTimeout(() => scoreElement.classList.remove('score-penalty'), 300);
-    }
+  score.classList.remove("score-flash");
+  score.classList.remove("score-penalty");
+
+  void score.offsetWidth;
+
+  if (amount > 0) {
+
+    score.classList.add("score-flash");
+
+    feedback.textContent = "+1";
+    feedback.className = "score-feedback show positive-feedback";
+
+  } else {
+
+    score.classList.add("score-penalty");
+
+    feedback.textContent = "-1";
+    feedback.className = "score-feedback show negative-feedback";
+
   }
 
-  if (feedbackElement) {
-    feedbackElement.textContent = amount > 0 ? '+1' : '-1';
-    feedbackElement.classList.add('show');
-    feedbackElement.classList.remove('positive-feedback', 'negative-feedback');
-    feedbackElement.classList.add(amount > 0 ? 'positive-feedback' : 'negative-feedback');
-    setTimeout(() => {
-      feedbackElement.classList.remove('show');
-      feedbackElement.textContent = '';
-    }, 400);
-  }
+  setTimeout(() => {
+
+    score.classList.remove("score-flash");
+    score.classList.remove("score-penalty");
+
+    feedback.textContent = "";
+    feedback.classList.remove("show");
+
+  }, 400);
+
 }
+
+// -------------------------
+// Timer
+// -------------------------
 
 function updateTimer() {
-  document.getElementById('timer').textContent = timeLeft;
+
+  document.getElementById("timer").textContent = timeLeft;
+
 }
 
-// Ensure the grid is created when the page loads
+// -------------------------
+// Initial Setup
+// -------------------------
+
 createGrid();
+applyDifficultySettings();
 updateScore();
 updateTimer();
 
-// Spawns a new item in a random grid cell
+// -------------------------
+// Spawn Items
+// -------------------------
+
 function spawnWaterCan() {
-  if (!gameActive) return; // Stop if the game is not active
-  const cells = document.querySelectorAll('.grid-cell');
 
-  // Clear all cells before spawning a new water can
-  cells.forEach(cell => (cell.innerHTML = ''));
+  if (!gameActive) return;
 
-  // Select a random cell from the grid to place the water can
+  const cells = document.querySelectorAll(".grid-cell");
+
+  cells.forEach(cell => {
+
+    cell.innerHTML = "";
+
+  });
+
   const randomCell = cells[getRandomInt(cells.length)];
-  const shouldSpawnDirtyDrop = getRandomInt(4) === 0;
 
-  if (shouldSpawnDirtyDrop) {
+  const dirty = getRandomInt(4) === 0;
+
+  if (dirty) {
+
     randomCell.innerHTML = `
       <div class="water-can-wrapper">
-        <div class="dirty-water-drop" role="button" tabindex="0" aria-label="Avoid dirty water drop"></div>
+        <div class="dirty-water-drop"></div>
       </div>
     `;
+
   } else {
+
     randomCell.innerHTML = `
       <div class="water-can-wrapper">
-        <div class="water-can" role="button" tabindex="0" aria-label="Collect water can"></div>
+        <div class="water-can"></div>
       </div>
     `;
+
   }
+
 }
 
+// -------------------------
+// Confetti
+// -------------------------
+
 function clearConfetti() {
-  const container = document.getElementById('confetti-container');
-  if (container) {
-    container.innerHTML = '';
-  }
+
+  document.getElementById("confetti-container").innerHTML = "";
+
 }
 
 function showConfetti() {
-  const container = document.getElementById('confetti-container');
-  if (!container) return;
 
   clearConfetti();
 
-  const colors = ['#FFC907', '#2E9DF7', '#159A48', '#F16061', '#FF902A'];
-  for (let i = 0; i < 24; i += 1) {
-    const piece = document.createElement('div');
-    piece.className = 'confetti-piece';
-    piece.style.left = `${Math.random() * 100}%`;
+  const container = document.getElementById("confetti-container");
+
+  const colors = [
+    "#FFC907",
+    "#2E9DF7",
+    "#159A48",
+    "#F16061",
+    "#FF902A"
+  ];
+
+  for (let i = 0; i < 24; i++) {
+
+    const piece = document.createElement("div");
+
+    piece.className = "confetti-piece";
+
+    piece.style.left = Math.random() * 100 + "%";
+
     piece.style.backgroundColor = colors[i % colors.length];
-    piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 300}px`);
-    piece.style.animationDelay = `${Math.random() * 0.15}s`;
+
+    piece.style.setProperty(
+      "--drift",
+      (Math.random() - 0.5) * 300 + "px"
+    );
+
+    piece.style.animationDelay = Math.random() * 0.15 + "s";
+
     container.appendChild(piece);
+
   }
 
   setTimeout(clearConfetti, 1400);
+
 }
+
+// -------------------------
+// Reset
+// -------------------------
 
 function resetGame() {
+
   endGame();
+
   clearConfetti();
+
+  applyDifficultySettings();
+
   currentCans = 0;
-  timeLeft = START_TIME;
+
+  timeLeft = startTime;
+
   updateScore();
   updateTimer();
 
-  const achievement = document.getElementById('achievements');
-  if (achievement) {
-    achievement.textContent = '';
-  }
-
-  const feedbackElement = document.getElementById('score-feedback');
-  if (feedbackElement) {
-    feedbackElement.textContent = '';
-    feedbackElement.classList.remove('show');
-  }
+  document.getElementById("achievements").textContent = "";
+  document.getElementById("score-feedback").textContent = "";
 
   createGrid();
+
+  document.getElementById("difficulty-selector").disabled = false;
+
 }
 
-// Initializes and starts a new game
+// -------------------------
+// Start Game
+// -------------------------
+
 function startGame() {
-  if (gameActive) return; // Prevent starting a new game if one is already active
+
+  if (gameActive) return;
+
+  applyDifficultySettings();
+
   gameActive = true;
+
+  document.getElementById("difficulty-selector").disabled = true;
+
   currentCans = 0;
-  timeLeft = START_TIME;
+
+  timeLeft = startTime;
+
   updateScore();
   updateTimer();
-  const feedbackElement = document.getElementById('score-feedback');
-  if (feedbackElement) {
-    feedbackElement.textContent = '';
-    feedbackElement.classList.remove('show');
-  }
-  const achievement = document.getElementById('achievements');
-  if (achievement) {
-    achievement.textContent = '';
-  }
+
+  document.getElementById("achievements").textContent = "";
+
   clearConfetti();
-  createGrid(); // Set up the game grid
+
+  createGrid();
+
   spawnWaterCan();
-  spawnInterval = setInterval(spawnWaterCan, 1000); // Spawn water cans every second
+
+  spawnInterval = setInterval(spawnWaterCan, 1000);
+
   timerInterval = setInterval(() => {
-    timeLeft -= 1;
+
+    timeLeft--;
+
     updateTimer();
 
     if (timeLeft <= 0) {
+
       endGame();
-      const timeAchievement = document.getElementById('achievements');
-      if (timeAchievement) {
-        timeAchievement.textContent = 'Time is up!';
-      }
+
+      document.getElementById("achievements").textContent =
+        "Time's up! Try again!";
+
     }
+
   }, 1000);
+
 }
+// -------------------------
+// End Game
+// -------------------------
 
 function endGame() {
-  gameActive = false; // Mark the game as inactive
-  clearInterval(spawnInterval); // Stop spawning water cans
-  clearInterval(timerInterval); // Stop the countdown timer
+
+  gameActive = false;
+
+  clearInterval(spawnInterval);
+  clearInterval(timerInterval);
+
+  document.getElementById("difficulty-selector").disabled = false;
+
 }
+
+// -------------------------
+// Handle Clicks
+// -------------------------
 
 function handleWaterCanClick(event) {
-  const clickedItem = event.target.closest('.water-can, .dirty-water-drop, .water-can-wrapper');
-  if (!gameActive || !clickedItem) return;
 
-  const isDirtyDrop = clickedItem.classList.contains('dirty-water-drop');
+  if (!gameActive) return;
 
-  if (isDirtyDrop) {
+  const waterCan = event.target.closest(".water-can");
+  const dirtyDrop = event.target.closest(".dirty-water-drop");
+
+  // If the user didn't click a game item
+  if (!waterCan && !dirtyDrop) return;
+
+  // Remove the clicked item immediately
+  const cell = event.target.closest(".grid-cell");
+
+  if (cell) {
+    cell.innerHTML = "";
+  }
+
+  // Dirty water loses a point
+  if (dirtyDrop) {
+
     currentCans = Math.max(0, currentCans - 1);
+
     updateScore();
+
     showScoreFeedback(-1);
-  } else {
-    currentCans += 1;
+
+  }
+
+  // Clean water gains a point
+  if (waterCan) {
+
+    currentCans++;
+
     updateScore();
+
     showScoreFeedback(1);
+
+    showMilestoneMessage();
+
+    collectSound.currentTime = 0;
+    collectSound.play();
+
   }
 
-  if (currentCans >= GOAL_CANS) {
+  // Check for win
+  if (currentCans >= goalCans) {
+
     endGame();
+
     showConfetti();
-    const achievement = document.getElementById('achievements');
-    if (achievement) {
-      achievement.textContent = 'You Win!';
-    }
+
+    document.getElementById("achievements").textContent =
+      "You helped bring clean water to a community!";
+
     return;
+
   }
 
+  // Spawn another item
   spawnWaterCan();
+
 }
 
-// Set up click handlers for the game controls
-document.getElementById('start-game').addEventListener('click', startGame);
-document.getElementById('reset-game').addEventListener('click', resetGame);
-document.querySelector('.game-grid').addEventListener('click', handleWaterCanClick);
+// -------------------------
+// Button Events
+// -------------------------
+
+document
+  .getElementById("start-game")
+  .addEventListener("click", startGame);
+
+document
+  .getElementById("reset-game")
+  .addEventListener("click", resetGame);
+
+document
+  .getElementById("difficulty-selector")
+  .addEventListener("change", applyDifficultySettings);
+
+document
+  .querySelector(".game-grid")
+  .addEventListener("click", handleWaterCanClick);

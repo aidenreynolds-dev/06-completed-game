@@ -1,30 +1,95 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Water Quest</title>
-  <link href="style.css" rel="stylesheet" type="text/css" />
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
   <div class="container">
-    <div id="confetti-container" class="confetti-container" aria-hidden="true"></div>
-    <h1>Water Quest</h1>
-    <p class="game-instructions">Collect 20 items to complete the game!</p>
+
+    <!-- Confetti -->
+    <div id="confetti-container" class="confetti-container"></div>
+
+    <h1>💧 Water Quest</h1>
+
+    <p class="game-instructions">
+      Collect the clean water cans and avoid the dirty water drops!
+    </p>
+
+    <!-- Game Stats -->
     <div class="stats">
       <p>
-        Cans Collected: <span id="current-cans">0</span>
-        <span id="score-feedback" class="score-feedback" aria-live="polite"></span>
+        Cans Collected:
+        <span id="current-cans">0</span>
+        <span id="score-feedback" class="score-feedback"></span>
       </p>
-      <p>Time Left: <span id="timer">30</span>s</p>
+
+      <p>
+        Time Left:
+        <span id="timer">30</span>s
+      </p>
     </div>
+
+    <!-- Achievement Message -->
     <div id="achievements" class="achievement"></div>
+
+    <!-- Game Grid -->
     <div class="game-grid"></div>
+
+    <!-- Difficulty Selector -->
+    <div class="difficulty-row">
+      <label for="difficulty-selector">Difficulty:</label>
+
+      <select id="difficulty-selector">
+        <option value="easy">Easy</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+
+    <!-- Buttons -->
     <div class="button-row">
       <button id="start-game">Start Game</button>
       <button id="reset-game" class="secondary-button">Reset Game</button>
     </div>
+
+    <!-- Footer -->
+    <footer class="page-footer">
+
+      <p>Learn more about charity: water</p>
+
+      <div class="footer-links">
+        <a
+          href="https://www.charitywater.org"
+          target="_blank"
+          rel="noopener noreferrer">
+          Official Website
+        </a>
+
+        <a
+          href="https://www.charitywater.org/donate"
+          target="_blank"
+          rel="noopener noreferrer">
+          Donate
+        </a>
+      </div>
+
+    </footer>
+
   </div>
+
   <script src="script.js"></script>
+
 </body>
 </html>
